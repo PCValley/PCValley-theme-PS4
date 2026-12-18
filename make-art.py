@@ -3,6 +3,7 @@
 
     python3 make-art.py day OUTDIR      (needs Pillow)
     python3 make-art.py night OUTDIR
+    python3 make-art.py apps OUTDIR     icons for apps a theme can't change (the PS Store, GoldHEN)
 
 Backgrounds are drawn on a 480x270 canvas, then made 4 times bigger without smoothing, so one sprite pixel is 4x4
 screen pixels: the same size as in the game at 1920x1080. Each theme uses its own picture on both screens.
@@ -287,6 +288,146 @@ ktyybbkrrnnppytk
 ktyybbkrrnnppytk
 kttttttttttttttk
 kkkkkkkkkkkkkkkk""",
+    # Below: the shapes of the PS4's own icons, so they are still easy to tell apart, in the game's style.
+    "setting": """
+.....kkkkkk.....
+....kggggggk....
+....kgk..kgk....
+kkkkkkkkkkkkkkkk
+krrrrrrrrrrrrrrk
+krrrrrrrrrrrrrrk
+kkkkkkkyykkkkkkk
+krrrrrkyykrrrrrk
+krrrrrrkkrrrrrrk
+krrrrrrrrrrrrrrk
+krrrrrrrrrrrrrrk
+kkkkkkkkkkkkkkkk""",
+    "trophy": """
+...kkkkkkkkkk...
+.kkkyywyyyyykkk.
+kyykyywyyyyykyyk
+ky.kyywyyyyyk.yk
+.kykyywyyyyykyk.
+..kkyyyyyyyykk..
+....kyyyyyyk....
+.....kyyyyk.....
+......kyyk......
+......kyyk......
+.....kyyyyk.....
+....kttttttk....
+....kttttttk....
+....kkkkkkkk....""",
+    "speech": """
+.kkkkkkkkkkkkkk.
+kwwwwwwwwwwwwwwk
+kwwwwwwwwwwwwwwk
+kwwkkwwkkwwkkwwk
+kwwkkwwkkwwkkwwk
+kwwwwwwwwwwwwwwk
+kwwwwwwwwwwwwwwk
+.kkkwwkkkkkkkkk.
+...kwk..........
+...kk...........""",
+    "headset": """
+....kkkkkkkk....
+..kkggggggggkk..
+.kgkk......kkgk.
+kgk..........kgk
+kgk..........kgk
+kkkk........kkkk
+kbbk........kbbk
+kbbk........kbbk
+kbbk........kbbk
+kkkk........kkkk
+.kgk............
+..kgk...........
+...kgkkk........
+....kkrk........
+.....kk.........""",
+    "tiles": """
+kkkkkkkkkkkkkkkk
+krrrrkbbbbkyyyyk
+krrrrkbbbbkyyyyk
+krrrrkbbbbkyyyyk
+kkkkkkkkkkkkkkkk
+knnnnkppppkooook
+knnnnkppppkooook
+knnnnkppppkooook
+kkkkkkkkkkkkkkkk
+kbbbbkyyyykrrrrk
+kbbbbkyyyykrrrrk
+kbbbbkyyyykrrrrk
+kkkkkkkkkkkkkkkk""",
+    "tv": """
+kkkkkkkkkkkkkkkk
+kggggggggggggggk
+kgkkkkkkkkkkkkgk
+kgkbbbbbbbbbbkgk
+kgkbbbbwbbbbbkgk
+kgkbbbbwwbbbbkgk
+kgkbbbbwwwbbbkgk
+kgkbbbbwwwwbbkgk
+kgkbbbbwwwbbbkgk
+kgkbbbbwwbbbbkgk
+kgkbbbbwbbbbbkgk
+kgkbbbbbbbbbbkgk
+kgkkkkkkkkkkkkgk
+kggggggggggggggk
+kkkkkkkkkkkkkkkk
+......kggk......
+....kkkkkkkk....""",
+    "www": """
+w...w.w...w.w...w
+w...w.w...w.w...w
+w.w.w.w.w.w.w.w.w
+wwwww.wwwww.wwwww
+.w.w...w.w...w.w.""",
+    "live": """
+..k..........k..
+.kk..........kk.
+kk..k......k..kk
+k..kk.kkkk.kk..k
+k.kk.krrrrk.kk.k
+k.k.krrrrrrk.k.k
+k.k.krrwwrrk.k.k
+k.k.krrwwrrk.k.k
+k.k.krrrrrrk.k.k
+k.kk.krrrrk.kk.k
+k..kk.kkkk.kk..k
+kk..k......k..kk
+.kk..........kk.
+..k..........k..""",
+    "store": """
+.....kkkkkk.....
+....kk....kk....
+....k......k....
+.kkkkkkkkkkkkkk.
+.kbbbbbbbbbbbbk.
+.kbbbbbbbbbbbbk.
+.kbbbbkkkkbbbbk.
+.kbbbkyyyykbbbk.
+.kbbbkyokykbbbk.
+.kbbbkyokykbbbk.
+.kbbbkyyyykbbbk.
+.kbbbbkkkkbbbbk.
+.kbbbbbbbbbbbbk.
+.kkkkkkkkkkkkkk.""",
+    "hen": """
+......rr........
+.....rrrr.......
+....kkkkkk......
+...kyyyyyyk.....
+..kyykyyyyk.....
+.okyyyyyyyk.....
+oookyyyyyyk.....
+.okkyyyyyykkkkk.
+...kyyyyyyyyyyyk
+...kyyyyyyyyyyyk
+...kyyyooyyyyyk.
+....kyyoooyyyk..
+.....kkkkkkkk...
+.......o..o.....
+......oo.oo.....""",
 }
 
 
@@ -300,6 +441,17 @@ def grid(name):
     return im
 
 
+def outlined(im):
+    """The picture with a dark line around it, one pixel wide."""
+    out = Image.new("RGBA", (im.width + 2, im.height + 2))
+    edge = Image.new("RGBA", out.size, COLOURS["k"] + (255,))
+    mask = Image.new("L", out.size)
+    mask.paste(im.getchannel("A"), (1, 1))
+    out.paste(edge, mask=mask.filter(ImageFilter.MaxFilter(3)))
+    out.alpha_composite(im, (1, 1))
+    return out
+
+
 def people(*names, step=5):
     """Up to three of the game's people: the first in the middle and in front, the others behind it, left and right."""
     im = Image.new("RGBA", (16 + 2 * step, 16))
@@ -308,27 +460,33 @@ def people(*names, step=5):
     return im
 
 
-FUNCTION_ICONS = {  # the top row of the home screen
+FUNCTION_ICONS = {  # the top row of the home screen, in the shapes of the PS4's own icons
     "community": lambda: people("player", "customer_a", "customer_b"),
     "event": lambda: grid("event"),
-    "friend": lambda: sprite("customer_a"),
-    "message": lambda: grid("message"),
+    "friend": lambda: people("player", "customer_a", step=6),
+    "message": lambda: grid("speech"),
     "notification": lambda: grid("notification"),
-    "party": lambda: sprite("ach_cake"),
+    "party": lambda: grid("headset"),
     "power": lambda: grid("power"),
-    "setting": lambda: sprite("mouse"),  # the game's screwdriver
-    "trophy": lambda: sprite("ach_infinity"),  # an achievement's star
+    "setting": lambda: grid("setting"),  # a toolbox
+    "trophy": lambda: grid("trophy"),
 }
 
 CONTENT_ICONS = {  # the system's own tiles on the home screen
-    "browser": lambda: sprite("wheatley"),
+    "browser": lambda: outlined(grid("www")),
     "disc": lambda: grid("disc"),
     "folder": lambda: grid("folder"),
-    "library": lambda: grid("library"),
-    "livefromps": lambda: sprite("engine_cat"),
+    "library": lambda: grid("tiles"),
+    "livefromps": lambda: grid("live"),
     "shareplay": lambda: people("player", "customer_b", step=8),
-    "tvvideo": lambda: sprite("ach_hello"),
+    "tvvideo": lambda: grid("tv"),
     "usbmusic": lambda: grid("usbmusic"),
+}
+
+# Apps a theme can't change: their icons are made separately, for copying onto the console by hand.
+APP_ICONS = {
+    "ps-store": lambda: grid("store"),  # the shopping bag, with a PCValley coin on it
+    "goldhen": lambda: grid("hen"),
 }
 
 
@@ -355,13 +513,16 @@ def glow(icon):
     return out
 
 
-def tile(scene, glyph):
-    """A 512x512 tile: a piece of the valley with the picture over it."""
+def tile(scene, glyph, picture=None):
+    """A 512x512 tile: a piece of the valley with the picture over it. A glyph is made as big as fits; a picture is
+    put on as it is."""
     # 128x128 of the 480x270 canvas: the sky, the horizon and a little grass, made 4 times bigger.
     out = scene.crop((176, 90, 304, 218)).resize((512, 512), Image.NEAREST)
     out.paste((0, 0, 0, 255), mask=Image.new("L", (512, 512), 60))  # a little darker, so the picture stands out
     if glyph is not None:
         out.alpha_composite(centred(fit(glyph, 288), 512))
+    if picture is not None:
+        out.alpha_composite(centred(picture, 512))
     return out.convert("RGB")
 
 
@@ -372,15 +533,30 @@ def icons(scene):
         save(glow(icon), f"texture/function_icon/{name}_glow.png")
     for name, make in CONTENT_ICONS.items():
         save(tile(scene, make()), f"texture/content_icon/{name}.png")
-    # The Capture Gallery is the valley itself. "discoverlay" goes over a disc game's tile, so it is clear around it.
-    save(scene.crop((40, 142, 168, 270)).resize((512, 512), Image.NEAREST).convert("RGB"),
-         "texture/content_icon/gallery.png")
+    # The Capture Gallery: a photo of the valley. "discoverlay" goes over a disc game's tile, so it is clear around it.
+    photo = scene.crop((40, 150, 136, 222)).resize((288, 216), Image.NEAREST)
+    frame = Image.new("RGBA", (312, 240), COLOURS["w"] + (255,))
+    frame.alpha_composite(photo, (12, 12))
+    framed = Image.new("RGBA", (320, 248), COLOURS["k"] + (255,))
+    framed.alpha_composite(frame, (4, 4))
+    save(tile(scene, None, framed), "texture/content_icon/gallery.png")
     save(centred(fit(grid("disc"), 288), 512), "texture/content_icon/discoverlay.png")
+
+
+def app_icons(out):
+    """512x512 icons for apps a theme can't change, on the day sky."""
+    scene = valley()
+    for name, make in APP_ICONS.items():
+        tile(scene, make()).save(os.path.join(out, f"{name}.png"), optimize=True)
 
 
 def main():
     global OUT
     variant, OUT = sys.argv[1], sys.argv[2]
+    if variant == "apps":
+        os.makedirs(OUT, exist_ok=True)
+        app_icons(OUT)
+        return
     scene = valley(night=variant == "night")
     for screen in ("homescreen", "functionscreen"):
         save(big(scene), f"texture/background/{screen}.png")

@@ -128,3 +128,8 @@ XML
 
 build_theme day "PCValley Day" CUSA99902 PCVALLEYDAY00000 0
 build_theme night "PCValley Night" CUSA99903 PCVALLEYNIGHT000 3
+
+# 3. Icons for apps a theme can't change (the PS Store, GoldHEN). They aren't in either package: copy them onto the
+# console by hand.
+python3 "$ROOT/make-art.py" apps "$BUILD/app-icons"
+echo "App icons: $BUILD/app-icons"
