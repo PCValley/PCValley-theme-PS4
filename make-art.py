@@ -3,7 +3,6 @@
 
     python3 make-art.py day OUTDIR      (needs Pillow)
     python3 make-art.py night OUTDIR
-    python3 make-art.py apps OUTDIR     icons for apps a theme can't change (the PS Store, GoldHEN)
 
 Backgrounds are drawn on a 480x270 canvas, then made 4 times bigger without smoothing, so one sprite pixel is 4x4
 screen pixels: the same size as in the game at 1920x1080. Each theme uses its own picture on both screens.
@@ -397,37 +396,6 @@ k..kk.kkkk.kk..k
 kk..k......k..kk
 .kk..........kk.
 ..k..........k..""",
-    "store": """
-.....kkkkkk.....
-....kk....kk....
-....k......k....
-.kkkkkkkkkkkkkk.
-.kbbbbbbbbbbbbk.
-.kbbbbbbbbbbbbk.
-.kbbbbkkkkbbbbk.
-.kbbbkyyyykbbbk.
-.kbbbkyokykbbbk.
-.kbbbkyokykbbbk.
-.kbbbkyyyykbbbk.
-.kbbbbkkkkbbbbk.
-.kbbbbbbbbbbbbk.
-.kkkkkkkkkkkkkk.""",
-    "hen": """
-......rr........
-.....rrrr.......
-....kkkkkk......
-...kyyyyyyk.....
-..kyykyyyyk.....
-.okyyyyyyyk.....
-oookyyyyyyk.....
-.okkyyyyyykkkkk.
-...kyyyyyyyyyyyk
-...kyyyyyyyyyyyk
-...kyyyooyyyyyk.
-....kyyoooyyyk..
-.....kkkkkkkk...
-.......o..o.....
-......oo.oo.....""",
 }
 
 
@@ -483,13 +451,6 @@ CONTENT_ICONS = {  # the system's own tiles on the home screen
     "usbmusic": lambda: grid("usbmusic"),
 }
 
-# Apps a theme can't change: their icons are made separately, for copying onto the console by hand.
-APP_ICONS = {
-    "ps-store": lambda: grid("store"),  # the shopping bag, with a PCValley coin on it
-    "goldhen": lambda: grid("hen"),
-}
-
-
 def fit(im, box):
     """Made as big as fits in a box of that many pixels, in whole steps, so it stays sharp; centred."""
     im = im.crop(im.getbbox())
@@ -543,20 +504,9 @@ def icons(scene):
     save(centred(fit(grid("disc"), 288), 512), "texture/content_icon/discoverlay.png")
 
 
-def app_icons(out):
-    """512x512 icons for apps a theme can't change, on the day sky."""
-    scene = valley()
-    for name, make in APP_ICONS.items():
-        tile(scene, make()).save(os.path.join(out, f"{name}.png"), optimize=True)
-
-
 def main():
     global OUT
     variant, OUT = sys.argv[1], sys.argv[2]
-    if variant == "apps":
-        os.makedirs(OUT, exist_ok=True)
-        app_icons(OUT)
-        return
     scene = valley(night=variant == "night")
     for screen in ("homescreen", "functionscreen"):
         save(big(scene), f"texture/background/{screen}.png")
