@@ -1,26 +1,31 @@
 #!/usr/bin/env python3
-"""Draws the theme's pictures from PCValley's own sprites (in art/), into theme/:
+"""Draws the theme's pictures from PCValley's own sprites (in art/), for one of the two themes:
 
-    python3 make-art.py     (needs Pillow)
+    python3 make-art.py day OUTDIR      (needs Pillow)
+    python3 make-art.py night OUTDIR
 
-Everything is drawn on a 480x270 canvas, then made 4 times bigger without smoothing, so one sprite pixel is 4x4 screen
-pixels: the same size as in the game at 1920x1080.
+Backgrounds are drawn on a 480x270 canvas, then made 4 times bigger without smoothing, so one sprite pixel is 4x4
+screen pixels: the same size as in the game at 1920x1080. Each theme uses its own picture on both screens.
 
-  theme/texture/background/homescreen.png      1920x1080  the valley by day, behind the home screen
-  theme/texture/background/functionscreen.png  1920x1080  the valley at night, behind the function screen
-  theme/sce_sys/pic1.png                       1920x1080  the valley by day with the title
-  theme/texture/preview.png                    740x416    the same, small: shown in Settings > Themes
-  theme/sce_sys/icon0.png                      512x512    the logo
+  texture/background/homescreen.png      1920x1080  the valley, behind the home screen
+  texture/background/functionscreen.png  1920x1080  the same, behind the function screen
+  sce_sys/pic1.png                       1920x1080  the valley with the title
+  texture/preview.png                    740x416    the same, small: shown in Settings > Themes
+  sce_sys/icon0.png                      512x512    the logo
+  texture/function_icon/<name>.png       128x128    the top row (Settings, Trophies...), and <name>_glow.png,
+                                                    152x152, the same with a yellow glow, for when it's selected
+  texture/content_icon/<name>.png        512x512    the system's tiles on the home screen (Library, TV & Video...)
 """
 import math
 import os
 import random
 
-from PIL import Image, ImageChops, ImageDraw
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ART = os.path.join(HERE, "art")
-OUT = os.path.join(HERE, "theme")
+OUT = os.path.join(HERE, "theme")  # main() sets it from the command line
 W, H, SCALE = 480, 270, 4
 HORIZON = 182  # where the grass starts
 
@@ -161,14 +166,229 @@ def save(im, path):
     im.save(path, optimize=True)
 
 
+# --- Icons ---------------------------------------------------------------------------------------------------------
+# Drawn here, in the game's colours, where the game has no sprite that fits. Each letter is a colour; "." is clear.
+
+COLOURS = {
+    "k": (26, 28, 38), "w": (240, 244, 250), "g": (150, 156, 170), "y": YELLOW, "o": (230, 150, 60),
+    "r": (200, 60, 60), "b": (74, 134, 194), "t": (140, 90, 50), "n": (79, 141, 60), "l": (92, 242, 122),
+    "p": (150, 100, 200),
+}
+
+GRIDS = {
+    "message": """
+kkkkkkkkkkkkkkkk
+kwwwwwwwwwwwwwwk
+kkwwwwwwwwwwwwkk
+kwkwwwwwwwwwwkwk
+kwwkwwwwwwwwkwwk
+kwwwkwwwwwwkwwwk
+kwwwwkkwwkkwwwwk
+kwwwwwwkkwwwwwwk
+kwwwwwwwwwwwwwwk
+kwwwwwwwwwwwwwwk
+kkkkkkkkkkkkkkkk""",
+    "notification": """
+.......kk.......
+......kyyk......
+.....kyyyyk.....
+....kyyyyyyk....
+....kyyyyyyk....
+...kyyyyyyyyk...
+...kyyyyyyyyk...
+...kyyyyyyyyk...
+..kyyyyyyyyyyk..
+..kyyyyyyyyyyk..
+.kyyyyyyyyyyyyk.
+.kkkkkkkkkkkkkk.
+......kook......
+.......kk.......""",
+    "event": """
+....k......k....
+..kkkkkkkkkkkk..
+..krrrrrrrrrrk..
+..krrrrrrrrrrk..
+..kkkkkkkkkkkk..
+..kwwwwwwwwwwk..
+..kwgwgwgwgwwk..
+..kwwwwwwwwwwk..
+..kwgwgwrrwgwk..
+..kwwwwwrrwwwk..
+..kwgwgwgwgwwk..
+..kwwwwwwwwwwk..
+..kkkkkkkkkkkk..""",
+    "power": """
+.......kk.......
+......kllk......
+...kk.kllk.kk...
+..kllkkllkkllk..
+.kllk.kllk.kllk.
+.klk..kllk..klk.
+kllk...kk...kllk
+klk..........klk
+klk..........klk
+kllk........kllk
+.klk........klk.
+.kllk......kllk.
+..kllkk..kkllk..
+...kkllllllkk...
+.....kkkkkk.....""",
+    "folder": """
+kkkkkk..........
+kyyyyyk.........
+kyyyyyykkkkkkkkk
+kyyyyyyyyyyyyyyk
+kkkkkkkkkkkkkkkk
+koooooooooooooook
+kooooooooooooooook
+kooooooooooooooook
+kooooooooooooooook
+kooooooooooooooook
+kooooooooooooooook
+kkkkkkkkkkkkkkkkk""",
+    "disc": """
+.....kkkkkk.....
+...kkggggggkk...
+..kggwwggggggk..
+.kggwwggggggggk.
+.kgwwgggggggggk.
+kggggggkkggggggk
+kgggggk..kgggggk
+kgggggk..kgggggk
+kggggggkkggggggk
+.kggggggggggbgk.
+.kgggggggggbbgk.
+..kgggggggbbgk..
+...kkggggggkk...
+.....kkkkkk.....""",
+    "usbmusic": """
+.....kkkkkkkkk.
+.....kbbbbbbbk.
+.....kbkkkkkbk.
+.....kbk...kbk.
+.....kbk...kbk.
+.....kbk...kbk.
+.....kbk...kbk.
+..kkkkbk.kkkkbk
+.kbbbbbkkbbbbbk
+.kbbbbbkkbbbbbk
+..kbbbk..kbbbk.
+...kkk....kkk..""",
+    "library": """
+kkkkkkkkkkkkkkkk
+ktrrbbyykppnnwtk
+ktrrbbyykppnnwtk
+ktrrbbyykppnnwtk
+ktrrbbyykppnnwtk
+kttttttttttttttk
+ktyybbkrrnnppytk
+ktyybbkrrnnppytk
+ktyybbkrrnnppytk
+ktyybbkrrnnppytk
+kttttttttttttttk
+kkkkkkkkkkkkkkkk""",
+}
+
+
+def grid(name):
+    rows = GRIDS[name].strip("\n").split("\n")
+    im = Image.new("RGBA", (max(len(r) for r in rows), len(rows)))
+    for y, row in enumerate(rows):
+        for x, c in enumerate(row):
+            if c != ".":
+                im.putpixel((x, y), COLOURS[c] + (255,))
+    return im
+
+
+def people(*names, step=5):
+    """Up to three of the game's people: the first in the middle and in front, the others behind it, left and right."""
+    im = Image.new("RGBA", (16 + 2 * step, 16))
+    for name, offset in reversed(list(zip(names, (0, -step, step)))):
+        im.alpha_composite(sprite(name), (step + offset, 0))
+    return im
+
+
+FUNCTION_ICONS = {  # the top row of the home screen
+    "community": lambda: people("player", "customer_a", "customer_b"),
+    "event": lambda: grid("event"),
+    "friend": lambda: sprite("customer_a"),
+    "message": lambda: grid("message"),
+    "notification": lambda: grid("notification"),
+    "party": lambda: sprite("ach_cake"),
+    "power": lambda: grid("power"),
+    "setting": lambda: sprite("mouse"),  # the game's screwdriver
+    "trophy": lambda: sprite("ach_infinity"),  # an achievement's star
+}
+
+CONTENT_ICONS = {  # the system's own tiles on the home screen
+    "browser": lambda: sprite("wheatley"),
+    "disc": lambda: grid("disc"),
+    "folder": lambda: grid("folder"),
+    "library": lambda: grid("library"),
+    "livefromps": lambda: sprite("engine_cat"),
+    "shareplay": lambda: people("player", "customer_b", step=8),
+    "tvvideo": lambda: sprite("ach_hello"),
+    "usbmusic": lambda: grid("usbmusic"),
+}
+
+
+def fit(im, box):
+    """Made as big as fits in a box of that many pixels, in whole steps, so it stays sharp; centred."""
+    im = im.crop(im.getbbox())
+    k = max(1, box // max(im.size))
+    return im.resize((im.width * k, im.height * k), Image.NEAREST)
+
+
+def centred(im, size):
+    out = Image.new("RGBA", (size, size))
+    out.alpha_composite(im, ((size - im.width) // 2, (size - im.height) // 2))
+    return out
+
+
+def glow(icon):
+    """The selected look: the icon on a soft yellow light, 152x152."""
+    icon = centred(icon, 152)
+    light = icon.getchannel("A").filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(7))
+    out = Image.new("RGBA", (152, 152), YELLOW + (0,))
+    out.putalpha(light.point(lambda a: min(255, a * 2)))
+    out.alpha_composite(icon)
+    return out
+
+
+def tile(scene, glyph):
+    """A 512x512 tile: a piece of the valley with the picture over it."""
+    # 128x128 of the 480x270 canvas: the sky, the horizon and a little grass, made 4 times bigger.
+    out = scene.crop((176, 90, 304, 218)).resize((512, 512), Image.NEAREST)
+    out.paste((0, 0, 0, 255), mask=Image.new("L", (512, 512), 60))  # a little darker, so the picture stands out
+    if glyph is not None:
+        out.alpha_composite(centred(fit(glyph, 288), 512))
+    return out.convert("RGB")
+
+
+def icons(scene):
+    for name, make in FUNCTION_ICONS.items():
+        icon = fit(make(), 112)
+        save(centred(icon, 128), f"texture/function_icon/{name}.png")
+        save(glow(icon), f"texture/function_icon/{name}_glow.png")
+    for name, make in CONTENT_ICONS.items():
+        save(tile(scene, make()), f"texture/content_icon/{name}.png")
+    # The Capture Gallery is the valley itself. "discoverlay" goes over a disc game's tile, so it is clear around it.
+    save(scene.crop((40, 142, 168, 270)).resize((512, 512), Image.NEAREST).convert("RGB"),
+         "texture/content_icon/gallery.png")
+    save(centred(fit(grid("disc"), 288), 512), "texture/content_icon/discoverlay.png")
+
+
 def main():
-    day = valley()
-    save(big(day), "texture/background/homescreen.png")
-    save(big(valley(night=True)), "texture/background/functionscreen.png")
-    titled = big(title(day.copy()))
+    global OUT
+    variant, OUT = sys.argv[1], sys.argv[2]
+    scene = valley(night=variant == "night")
+    for screen in ("homescreen", "functionscreen"):
+        save(big(scene), f"texture/background/{screen}.png")
+    titled = big(title(scene.copy()))
     save(titled, "sce_sys/pic1.png")
     save(titled.resize((740, 416), Image.LANCZOS), "texture/preview.png")
     save(Image.open(os.path.join(ART, "logo.png")).convert("RGB").resize((512, 512), Image.LANCZOS), "sce_sys/icon0.png")
+    icons(scene)
 
 
 if __name__ == "__main__":
