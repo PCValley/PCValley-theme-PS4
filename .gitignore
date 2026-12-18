@@ -1,4 +1,5 @@
+build.log
 PCValley-Theme.pkg
+*.pkg
 theme/
 theme.gp4
-build.log

@@ -10,22 +10,25 @@ set -eu
 ROOT=$(cd "$(dirname "$0")" && pwd)
 CACHE="${PCVALLEY_CACHE:-$HOME/.cache/pcvalley-ps4}"
 STAGE="$ROOT/theme"
-OUT="$ROOT/PCValley-Theme.pkg"
+OUT="$ROOT/${THEME_OUT:-PCValley-Theme.pkg}"
 mkdir -p "$CACHE"
 
-# What the PS4 shows and keeps the theme under. Homebrew uses made-up IDs. The game itself is PCVL00001.
+# What the PS4 shows and keeps the theme under. The PS4 only installs themes with Sony-style IDs (a UP9000 content
+# ID and a CUSA title ID): with homebrew-style ones (IV0000, PCVL...) it stays at "Waiting to install...". CUSA99902 is
+# made up. THEME_TITLE_ID and THEME_PREFIX change them.
 TITLE="PCValley"
-TITLE_ID="PCVL00002"
-CONTENT_ID="IV0000-${TITLE_ID}_00-PCVALLEYTHEME000"
+TITLE_ID="${THEME_TITLE_ID:-CUSA99902}"
+CONTENT_ID="${THEME_PREFIX:-UP9000}-${TITLE_ID}_00-PCVALLEYTHEME000"
 VERSION="01.00"
 
 # 1. The package tool, built for the .NET installed here. Its builder knows themes, but its check of the project
 # file doesn't let them through yet, so one line is added to that check. That makes it a different program from the
 # one PCValley's tools/package-ps4.sh builds, so it goes in a folder of its own.
 PKGTOOL_COMMIT=92a4e7f8e5914cb06b52ba3ae6b0675da438a051
+PATCHES=2  # raise this when the changes below change, so the tool is built again
 TOOLDIR="$CACHE/pkgtool-theme"
 PKGTOOL="$TOOLDIR/out/PkgTool.Core.dll"
-if [ ! -f "$PKGTOOL" ] || [ "$(cat "$TOOLDIR/commit" 2>/dev/null)" != "$PKGTOOL_COMMIT" ]; then
+if [ ! -f "$PKGTOOL" ] || [ "$(cat "$TOOLDIR/commit" 2>/dev/null)" != "$PKGTOOL_COMMIT+$PATCHES" ]; then
     rm -rf "$TOOLDIR"
     git clone -q https://github.com/OpenOrbis/LibOrbisPkg "$TOOLDIR/src"
     git -C "$TOOLDIR/src" checkout -q "$PKGTOOL_COMMIT"
@@ -35,9 +38,13 @@ if [ ! -f "$PKGTOOL" ] || [ "$(cat "$TOOLDIR/commit" 2>/dev/null)" != "$PKGTOOL_
     # The first "case VolumeType.pkg_ps4_ac_nodata:" is in the list of package types it accepts.
     sed -i '0,/case VolumeType.pkg_ps4_ac_nodata:/s//&\n        case VolumeType.pkg_ps4_theme:/' \
         "$TOOLDIR/src/LibOrbisPkg/GP4/Gp4Validator.cs"
+    # The package's header has its own theme mark (iro_tag) besides the one in param.sfo, and PkgTool always writes 0
+    # ("not a theme") there. 2 is a system theme, 1 a SHAREfactory theme.
+    sed -i 's/iro_tag = IROTag.None,/iro_tag = volType == GP4.VolumeType.pkg_ps4_theme ? IROTag.SS_THEME : volType == GP4.VolumeType.pkg_ps4_sf_theme ? IROTag.SF_THEME : IROTag.None,/' \
+        "$TOOLDIR/src/LibOrbisPkg/PKG/PkgBuilder.cs"
     DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 dotnet publish -v quiet "$TOOLDIR/src/PkgTool.Core/PkgTool.Core.csproj" \
         -c Release -p:InvariantGlobalization=true -o "$TOOLDIR/out"
-    echo "$PKGTOOL_COMMIT" > "$TOOLDIR/commit"
+    echo "$PKGTOOL_COMMIT+$PATCHES" > "$TOOLDIR/commit"
 fi
 pkgtool() { DOTNET_CLI_TELEMETRY_OPTOUT=1 dotnet "$PKGTOOL" "$@"; }
 
