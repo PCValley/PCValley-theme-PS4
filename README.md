@@ -14,7 +14,7 @@ Settings when you like.
 
 ## Install
 
-1. Build them with `./build.sh` (or take the `.pkg` files from a release).
+1. Download `PCValley-Day.pkg` and/or `PCValley-Night.pkg` from the [latest release](https://github.com/PCValley/PCValley-theme-PS4/releases/latest), or build them with `./build.sh`.
 2. Copy `PCValley-Day.pkg` and/or `PCValley-Night.pkg` to the PS4 and install them with GoldHEN's Package Installer.
 3. Choose one in **Settings > Themes > Select Theme**.
 
@@ -38,3 +38,9 @@ The PS4 only installs themes with Sony-style IDs (`UP9000-CUSA…`). With homebr
 | `sce_sys/pic1.png` | 1920×1080 | The valley with the title |
 | `texture/preview.png` | 740×416 | The preview in Settings > Themes |
 | `sce_sys/icon0.png` | 512×512 | The logo |
+
+## License
+
+The [GNU LGPL v3](LICENSE) (with the [GNU GPL v3](COPYING) it builds on), like PCValley itself. The pictures use
+PCValley's sprites. PlayStation and PS4 are trademarks of Sony Interactive Entertainment; this project is not made or
+endorsed by Sony.
